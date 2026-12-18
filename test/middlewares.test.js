@@ -318,6 +318,20 @@ test("Google verification rejects missing ID tokens and empty payloads", async (
   assert.equal(missingPayload.statusCode, httpStatus.UNAUTHORIZED.code);
 });
 
+test("Google verification reports missing OAuth credentials", async (t) => {
+  setEnv(t, { GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" });
+  const response = createResponse();
+
+  await verification.verifyGoogleAuthCode(
+    request({ googleAuthcode: "valid-google-code" }),
+    response,
+    () => assert.fail()
+  );
+
+  assert.equal(response.statusCode, httpStatus.SERVICE_UNAVAILABLE.code);
+  assert.equal(response.body.message, "Google authentication is not configured");
+});
+
 test("Google verification replaces the request body and handles client errors", async (t) => {
   setEnv(t, { GOOGLE_CLIENT_ID: "google-client-id", GOOGLE_CLIENT_SECRET: "google-secret" });
   const payload = { email: "user@example.com", name: "Ada" };

@@ -127,6 +127,9 @@ npm start
 ```
 The server will start on the port specified in your `.env` file (default: 5001).
 
+### Deploying on Vercel
+Vercel detects the Express app exported from `server.js`. Set the API project root to this repository and configure its environment variables in Vercel, including `MONGO_URI`, the access-token settings, `FEATURE_GOOGLE_AUTH=true`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET`. The API connects to MongoDB when the first request reaches each function instance.
+
 ## Running Tests
 ```bash
 npm test

@@ -14,6 +14,19 @@ const helmet = require("helmet");
 const hpp = require("hpp");
 
 const app = express();
+let mongoConnection;
+
+const ensureMongoConnection = () => {
+    if (!mongoConnection) {
+        mongoConnection = connectMongo().catch((error) => {
+            mongoConnection = undefined;
+            throw error;
+        });
+    }
+
+    return mongoConnection;
+};
+
 app.set("trust proxy", 1);
 app.use(globalLimiter);
 app.use(pinoHttp({ logger }));
@@ -23,6 +36,14 @@ app.use(cors({ origin: "*" }));
 app.use(helmet());
 app.use(hpp());
 app.use(express.json());
+app.use(async (req, res, next) => {
+    try {
+        await ensureMongoConnection();
+        next();
+    } catch (error) {
+        next(error);
+    }
+});
 
 // Health Check
 app.use('/api/auth/health', healthRoutes);
@@ -45,7 +66,7 @@ app.use((req, res) => {
 const PORT = process.env.PORT || 5001;
 const startServer = async () => {
     try {
-        await connectMongo();
+        await ensureMongoConnection();
 
         app.listen(PORT, () => {
             console.log(`This app API is currently running on port ${PORT}`);

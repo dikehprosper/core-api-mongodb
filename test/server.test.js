@@ -13,7 +13,11 @@ test("server starts after MongoDB connects and routes unknown requests to 404", 
     ACCESS_TOKEN_ALGORITHM: "HS256",
     PINO_LOG_LEVEL: "silent",
   });
-  const connect = t.mock.method(mongoose, "connect", async () => mongoose);
+  let shouldFail = true;
+  const connect = t.mock.method(mongoose, "connect", async () => {
+    if (shouldFail) throw new Error("database offline");
+    return mongoose;
+  });
   const app = require("../server");
   const listen = t.mock.method(app, "listen", (port, callback) => {
     callback();
@@ -26,6 +30,12 @@ test("server starts after MongoDB connects and routes unknown requests to 404", 
 
   await app.startServer();
   assert.equal(connect.mock.callCount(), 1);
+  assert.equal(listen.mock.callCount(), 0);
+  assert.equal(process.exit.mock.callCount(), 1);
+
+  shouldFail = false;
+  await app.startServer();
+  assert.equal(connect.mock.callCount(), 2);
   assert.equal(listen.mock.callCount(), 1);
   assert.equal(listen.mock.calls[0].arguments[0], "0");
 
@@ -37,10 +47,5 @@ test("server starts after MongoDB connects and routes unknown requests to 404", 
     assert.equal(response.status, 404);
     assert.equal((await response.json()).status, "failed");
   });
-
-  connect.mock.mockImplementation(async () => {
-    throw new Error("database offline");
-  });
-  await app.startServer();
-  assert.equal(process.exit.mock.callCount(), 1);
+  assert.equal(connect.mock.callCount(), 2);
 });

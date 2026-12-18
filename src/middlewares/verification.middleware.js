@@ -94,6 +94,12 @@ async function verifyUserWithEmail (req, res, next) {
  */
 async function verifyGoogleAuthCode(req, res, next) {
   try {
+    if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+      return res.status(httpStatus.SERVICE_UNAVAILABLE.code).json({
+        message: "Google authentication is not configured",
+      })
+    }
+
     const { googleAuthcode } = req.body
 
     /**
