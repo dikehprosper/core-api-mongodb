@@ -28,13 +28,13 @@ test("server starts after MongoDB connects and routes unknown requests to 404", 
   t.mock.method(console, "error", () => {});
   t.mock.method(process, "exit", () => {});
 
-  await app.startServer();
+  await startServer();
   assert.equal(connect.mock.callCount(), 1);
   assert.equal(listen.mock.callCount(), 0);
   assert.equal(process.exit.mock.callCount(), 1);
 
   shouldFail = false;
-  await app.startServer();
+  await startServer();
   assert.equal(connect.mock.callCount(), 2);
   assert.equal(listen.mock.callCount(), 1);
   assert.equal(listen.mock.calls[0].arguments[0], "0");
